@@ -2,11 +2,6 @@ name: Build ChargeInfo APK
 
 on:
 workflow_dispatch:
-push:
-branches: [ main ]
-
-permissions:
-contents: read
 
 jobs:
 build:
@@ -14,9 +9,8 @@ runs-on: ubuntu-latest
 steps:
 - uses: actions/checkout@v4
 
-  - name: Extract project ZIP
-    run: |
-      unzip -o ChargeInfo-GitHub-Build.zip -d project
+  - name: Extract ZIP
+    run: unzip -o ChargeInfo-GitHub-Build.zip -d project
 
   - name: Setup Java
     uses: actions/setup-java@v4
@@ -24,13 +18,13 @@ steps:
       distribution: temurin
       java-version: '17'
 
-  - name: Setup Android SDK
+  - name: Setup Android
     uses: android-actions/setup-android@v3
 
   - name: Build APK
     run: |
       cd project
-      gradle --no-daemon assembleDebug
+      gradle assembleDebug
 
   - name: Upload APK
     uses: actions/upload-artifact@v4
