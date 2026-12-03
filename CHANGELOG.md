@@ -1,8 +1,3 @@
-
----
-
-### 2. `CHANGELOG.md`
-
 ```markdown
 # Changelog
 
