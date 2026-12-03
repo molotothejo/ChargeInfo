@@ -1,25 +1,37 @@
-name: Build ChargeInfo APK
+name: Build & Release ChargeInfo APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Catatan changelog tambahan (opsional)'
+        required: false
+        default: ''
   push:
     branches: [ main ]
+    paths:
+      - '*.zip'
+      - 'CHANGELOG.md'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
-      - name: Extract project ZIP
+      - name: Extract latest project ZIP
+        id: extract
         shell: bash
         run: |
-          ZIP="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
+          ZIP="$(ls -t *.zip 2>/dev/null | head -n 1)"
           if [ -z "$ZIP" ]; then
             echo "ERROR: Tidak ada file ZIP di folder utama repository."
             exit 1
@@ -27,13 +39,23 @@ jobs:
           echo "Menggunakan arsip: $ZIP"
           mkdir -p project
           unzip -o "$ZIP" -d project
+
           SETTINGS="$(find project -name settings.gradle -o -name settings.gradle.kts | head -n 1)"
           if [ -z "$SETTINGS" ]; then
             echo "ERROR: settings.gradle tidak ditemukan di dalam ZIP."
             find project -maxdepth 4 -type f | head -100
             exit 1
           fi
-          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+          PROJECT_DIR="$(dirname "$SETTINGS")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+          # Deteksi versi dari nama file ZIP (misal: ChargeInfo-1.0.2-... -> 1.0.2), fallback ke build.gradle
+          VER_FROM_ZIP="$(echo "$ZIP" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1)"
+          VER_FROM_GRADLE="$(grep -rh "versionName" "$PROJECT_DIR" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1)"
+          VERSION="${VER_FROM_ZIP:-${VER_FROM_GRADLE:-1.0.0}}"
+
+          echo "ZIP_NAME=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -51,7 +73,6 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           echo "Building project in: $PWD"
-          ls -la
           if [ -f gradlew ]; then
             chmod +x gradlew
             ./gradlew --no-daemon assembleDebug
@@ -59,9 +80,54 @@ jobs:
             gradle --no-daemon assembleDebug
           fi
 
-      - name: Upload APK
+      - name: Prepare Release APK & Changelog
+        id: prep
+        shell: bash
+        run: |
+          mkdir -p release_assets
+          RAW_APK="$(find project -path '*/build/outputs/apk/debug/*.apk' | head -n 1)"
+          if [ -z "$RAW_APK" ]; then
+            echo "ERROR: File APK hasil build tidak ditemukan."
+            exit 1
+          fi
+
+          VERSION="${{ steps.extract.outputs.VERSION }}"
+          ZIP_NAME="${{ steps.extract.outputs.ZIP_NAME }}"
+          APK_OUT="release_assets/ChargeInfo-v${VERSION}.apk"
+          cp "$RAW_APK" "$APK_OUT"
+          echo "APK_PATH=$APK_OUT" >> "$GITHUB_OUTPUT"
+
+          COMMIT_MSG="$(git log -1 --pretty=%B)"
+          EXTRA_NOTES="${{ github.event.inputs.release_notes }}"
+
+          {
+            echo "## 📦 ChargeInfo v${VERSION}"
+            echo ""
+            echo "**Source Archive:** \`${ZIP_NAME}\`"
+            echo "**Commit Note:** ${COMMIT_MSG}"
+            if [ -n "$EXTRA_NOTES" ]; then
+              echo ""
+              echo "### 📝 Catatan Rilis"
+              echo "$EXTRA_NOTES"
+            fi
+            if [ -f CHANGELOG.md ]; then
+              echo ""
+              echo "---"
+              cat CHANGELOG.md
+            fi
+          } > release_notes.md
+
+      - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ChargeInfo-debug-apk
-          path: project/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          name: ChargeInfo-v${{ steps.extract.outputs.VERSION }}-apk
+          path: ${{ steps.prep.outputs.APK_PATH }}
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.extract.outputs.VERSION }}
+          name: ChargeInfo v${{ steps.extract.outputs.VERSION }}
+          body_path: release_notes.md
+          files: ${{ steps.prep.outputs.APK_PATH }}
+          make_latest: true
