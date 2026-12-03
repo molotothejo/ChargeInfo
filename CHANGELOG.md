@@ -1,7 +1,7 @@
 
 ---
 
-### 2. `CHANGELOG.md` (Full English)
+### 2. `CHANGELOG.md`
 
 ```markdown
 # Changelog
