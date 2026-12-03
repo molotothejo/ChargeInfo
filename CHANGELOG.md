@@ -1,4 +1,3 @@
-```markdown
 # Changelog
 
 ## v1.0.1 — Adaptive Icon & Telemetry Polish
@@ -7,3 +6,4 @@
 - ⏳ Automatic **ETA** localization (English & Indonesian), automatically hidden when battery reaches **100%**.
 - 🎯 Fine-tuned overlay spacing (`18dp`) to align seamlessly with the stock `SystemUI` charging indicator (`KeyguardIndicationController`).
 - 🚀 Automated APK compilation and publishing to **GitHub Releases** whenever a `.zip` archive is pushed to `main`.
+- 
