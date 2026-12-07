@@ -127,7 +127,7 @@ jobs:
           path: ${{ steps.prep.outputs.APK_PATH }}
 
       - name: Publish to GitHub Releases
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == true
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.extract.outputs.VERSION }}
@@ -135,4 +135,3 @@ jobs:
           body_path: release_notes.md
           files: ${{ steps.prep.outputs.APK_PATH }}
           make_latest: true
-          
