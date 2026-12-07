@@ -83,6 +83,11 @@ jobs:
       - name: Prepare APK Artifact
         id: prep
         shell: bash
+        env:
+          EXTRA_NOTES: ${{ github.event.inputs.release_notes }}
+          PUBLISH_RELEASE: ${{ github.event.inputs.publish_release }}
+          VERSION: ${{ steps.extract.outputs.VERSION }}
+          ZIP_NAME: ${{ steps.extract.outputs.ZIP_NAME }}
         run: |
           mkdir -p release_assets
           RAW_APK="$(find project -path '*/build/outputs/apk/debug/*.apk' | head -n 1)"
@@ -91,15 +96,12 @@ jobs:
             exit 1
           fi
 
-          VERSION="${{ steps.extract.outputs.VERSION }}"
-          ZIP_NAME="${{ steps.extract.outputs.ZIP_NAME }}"
           APK_OUT="release_assets/ChargeInfo-v${VERSION}-test.apk"
           cp "$RAW_APK" "$APK_OUT"
           echo "APK_PATH=$APK_OUT" >> "$GITHUB_OUTPUT"
 
-          if [ "${{ github.event.inputs.publish_release }}" == "true" ]; then
+          if [ "$PUBLISH_RELEASE" == "true" ]; then
             COMMIT_MSG="$(git log -1 --pretty=%B)"
-            EXTRA_NOTES="${{ github.event.inputs.release_notes }}"
             {
               echo "## 📦 ChargeInfo v${VERSION}"
               echo ""
@@ -107,8 +109,8 @@ jobs:
               echo "**Commit Note:** ${COMMIT_MSG}"
               if [ -n "$EXTRA_NOTES" ]; then
                 echo ""
-                echo "### 📝 Catatan Rilis"
-                echo "$EXTRA_NOTES"
+                echo "### 📝 Release Notes"
+                printf '%s\n' "$EXTRA_NOTES"
               fi
               if [ -f CHANGELOG.md ]; then
                 echo ""
