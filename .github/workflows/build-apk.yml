@@ -12,12 +12,6 @@ on:
         description: 'Catatan changelog tambahan (opsional, jika publish_release dicentang)'
         required: false
         default: ''
-  push:
-    branches: [ main ]
-    paths:
-      - '*.zip'
-      - 'CHANGELOG.md'
-      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: write
@@ -54,7 +48,6 @@ jobs:
           PROJECT_DIR="$(dirname "$SETTINGS")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          # Deteksi versi dari nama file ZIP (misal: ChargeInfo-1.0.2-... -> 1.0.2), fallback ke build.gradle
           VER_FROM_ZIP="$(echo "$ZIP" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1)"
           VER_FROM_GRADLE="$(grep -rh "versionName" "$PROJECT_DIR" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1)"
           VERSION="${VER_FROM_ZIP:-${VER_FROM_GRADLE:-1.0.0}}"
