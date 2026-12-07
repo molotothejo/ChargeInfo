@@ -48,8 +48,8 @@ jobs:
           PROJECT_DIR="$(dirname "$SETTINGS")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          VER_FROM_ZIP="$(echo "$ZIP" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1)"
-          VER_FROM_GRADLE="$(grep -rh "versionName" "$PROJECT_DIR" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1)"
+          VER_FROM_ZIP="$(echo "$ZIP" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1 || true)"
+          VER_FROM_GRADLE="$(grep -rh "versionName" "$PROJECT_DIR" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1 || true)"
           VERSION="${VER_FROM_ZIP:-${VER_FROM_GRADLE:-1.0.0}}"
 
           echo "ZIP_NAME=$ZIP" >> "$GITHUB_OUTPUT"
