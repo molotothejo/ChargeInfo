@@ -5,24 +5,24 @@
 [![Device Tested](https://img.shields.io/badge/Tested%20On-Redmi%20Note%2014%20(tanzanite)-orange?style=flat-square)](https://github.com/molotothejo/ChargeInfo)
 [![Build](https://img.shields.io/github/actions/workflow/status/molotothejo/ChargeInfo/build-apk.yml?style=flat-square&label=APK%20Build)](https://github.com/molotothejo/ChargeInfo/actions)
 
-**ChargeInfo** adalah modul **LSPosed / Xposed** ringan berbasis **LibXposed API 102** untuk menampilkan telemetri pengisian daya (*charging info*) secara *real-time* langsung di *lockscreen* **Xiaomi HyperOS 3** — dirancang dengan gaya injeksi teks native ala HyperCeiler agar menyatu sempurna dengan tipografi bawaan sistem.
+**ChargeInfo** is a lightweight **LSPosed / Xposed** module built on **LibXposed API 102** that displays real-time charging telemetry directly on the **Xiaomi HyperOS 3** lockscreen — engineered with native text injection (HyperCeiler-style) so it blends seamlessly with system typography.
 
 ---
 
-## ✨ Fitur Utama
+## ✨ Key Features
 
-- ⚡ **Daya Pengisian Real-Time (Watt)** — Menghitung daya masuk secara langsung dari arus dan tegangan baterai.
-- 🔌 **Arus Listrik (mA)** — Menampilkan pembacaan arus pengisian aktual (`BATTERY_PROPERTY_CURRENT_NOW`).
-- 🔋 **Tegangan Baterai (Volt)** — Memantau voltase baterai secara *real-time*.
-- 🌡️ **Suhu Baterai (°C)** — Memantau temperatur baterai selama proses *charging*.
-- ⏳ **Estimasi Waktu Penuh (ETA)** — Ditampilkan di baris paling bawah dengan lokalisasi otomatis (**Bahasa Indonesia** & **English**), serta otomatis hilang saat baterai penuh.
-- 🎯 **100% Native Typography & Dynamic Scaling** — Menyuntikkan teks langsung ke `KeyguardIndicationTextView` bawaan `SystemUI` sehingga jenis font, ketebalan, dan ukuran teks mengikuti pengaturan sistem secara dinamis tanpa menabrak ikon sidik jari, senter, maupun kamera.
+- ⚡ **Real-Time Charging Power (Watt)** — Calculates live input wattage directly from battery current and voltage.
+- 🔌 **Charging Current (mA)** — Displays real-time charging current readings (`BATTERY_PROPERTY_CURRENT_NOW`).
+- 🔋 **Battery Voltage (Volt)** — Monitors live battery voltage during charging.
+- 🌡️ **Battery Temperature (°C)** — Tracks battery temperature in real time.
+- ⏳ **Estimated Time to Full (ETA)** — Displayed on the bottom line with automatic localization (**English** & **Indonesian**), and automatically hidden when the battery reaches **100%**.
+- 🎯 **100% Native Typography & Dynamic Scaling** — Injects telemetry directly into `SystemUI`'s native `KeyguardIndicationTextView`, inheriting exact system font family, weight, and size scaling without overlapping the fingerprint sensor ring or lockscreen shortcuts.
 
 ---
 
-## 📱 Format Tampilan di Lockscreen
+## 📱 Lockscreen Display Format
 
-Saat perangkat sedang diisi daya, informasi berikut menyatu langsung di bawah status pengisian daya bawaan:
+While charging, real-time telemetry is seamlessly appended beneath the native charging status text:
 
 ```text
 Isi daya super cepat 67%
