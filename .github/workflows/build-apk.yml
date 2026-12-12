@@ -1,10 +1,18 @@
-name: Build ChargeInfo APK (Test)
+name: Build ChargeInfo APK
 
 on:
   workflow_dispatch:
     inputs:
+      build_type:
+        description: 'Tipe Build'
+        type: choice
+        options:
+          - debug
+          - release
+        default: 'debug'
+        required: true
       publish_release:
-        description: 'Publikasikan ke GitHub Releases? (centang hanya jika sudah siap rilis)'
+        description: 'Publikasikan ke GitHub Releases? (centang hanya jika tipe build = release)'
         type: boolean
         required: false
         default: false
@@ -70,14 +78,24 @@ jobs:
 
       - name: Build APK
         shell: bash
+        env:
+          BUILD_TYPE: ${{ github.event.inputs.build_type }}
         run: |
           cd "$PROJECT_DIR"
-          echo "Building project in: $PWD"
+          echo "Building project in: $PWD (Tipe: $BUILD_TYPE)"
+          
+          # Tentukan task Gradle berdasarkan input
+          if [ "$BUILD_TYPE" == "release" ]; then
+            TASK="assembleRelease"
+          else
+            TASK="assembleDebug"
+          fi
+          
           if [ -f gradlew ]; then
             chmod +x gradlew
-            ./gradlew --no-daemon assembleDebug
+            ./gradlew --no-daemon $TASK
           else
-            gradle --no-daemon assembleDebug
+            gradle --no-daemon $TASK
           fi
 
       - name: Prepare APK Artifact
@@ -88,19 +106,29 @@ jobs:
           PUBLISH_RELEASE: ${{ github.event.inputs.publish_release }}
           VERSION: ${{ steps.extract.outputs.VERSION }}
           ZIP_NAME: ${{ steps.extract.outputs.ZIP_NAME }}
+          BUILD_TYPE: ${{ github.event.inputs.build_type }}
         run: |
           mkdir -p release_assets
-          RAW_APK="$(find project -path '*/build/outputs/apk/debug/*.apk' | head -n 1)"
+          
+          # Cari APK berdasarkan folder debug atau release
+          RAW_APK="$(find project -path "*/build/outputs/apk/${BUILD_TYPE}/*.apk" | head -n 1)"
           if [ -z "$RAW_APK" ]; then
-            echo "ERROR: File APK hasil build tidak ditemukan."
+            echo "ERROR: File APK hasil build tidak ditemukan di folder apk/${BUILD_TYPE}/."
             exit 1
           fi
 
-          APK_OUT="release_assets/ChargeInfo-v${VERSION}-test.apk"
+          # Penamaan file
+          if [ "$BUILD_TYPE" == "release" ]; then
+            APK_OUT="release_assets/ChargeInfo-v${VERSION}.apk"
+          else
+            APK_OUT="release_assets/ChargeInfo-v${VERSION}-debug.apk"
+          fi
+          
           cp "$RAW_APK" "$APK_OUT"
           echo "APK_PATH=$APK_OUT" >> "$GITHUB_OUTPUT"
 
-          if [ "$PUBLISH_RELEASE" == "true" ]; then
+          # Siapkan notes cuma kalau mau release & tipe build-nya release
+          if [ "$PUBLISH_RELEASE" == "true" ] && [ "$BUILD_TYPE" == "release" ]; then
             COMMIT_MSG="$(git log -1 --pretty=%B)"
             {
               echo "## 📦 ChargeInfo v${VERSION}"
@@ -123,11 +151,12 @@ jobs:
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ChargeInfo-v${{ steps.extract.outputs.VERSION }}-apk
+          name: ChargeInfo-v${{ steps.extract.outputs.VERSION }}-${{ github.event.inputs.build_type }}
           path: ${{ steps.prep.outputs.APK_PATH }}
 
       - name: Publish to GitHub Releases
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true'
+        # Cuma jalan kalau dicentang publish, DAN build type-nya release
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true' && github.event.inputs.build_type == 'release'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.extract.outputs.VERSION }}
