@@ -76,6 +76,23 @@ jobs:
         with:
           packages: 'platform-tools'
 
+      # === STEP BARU: BIKIN KEYSTORE OTOMATIS ===
+      - name: Create Debug Keystore
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Build APK
         shell: bash
         env:
@@ -84,7 +101,6 @@ jobs:
           cd "$PROJECT_DIR"
           echo "Building project in: $PWD (Tipe: $BUILD_TYPE)"
           
-          # Tentukan task Gradle berdasarkan input
           if [ "$BUILD_TYPE" == "release" ]; then
             TASK="assembleRelease"
           else
@@ -110,14 +126,12 @@ jobs:
         run: |
           mkdir -p release_assets
           
-          # Cari APK berdasarkan folder debug atau release
           RAW_APK="$(find project -path "*/build/outputs/apk/${BUILD_TYPE}/*.apk" | head -n 1)"
           if [ -z "$RAW_APK" ]; then
             echo "ERROR: File APK hasil build tidak ditemukan di folder apk/${BUILD_TYPE}/."
             exit 1
           fi
 
-          # Penamaan file
           if [ "$BUILD_TYPE" == "release" ]; then
             APK_OUT="release_assets/ChargeInfo-v${VERSION}.apk"
           else
@@ -127,7 +141,6 @@ jobs:
           cp "$RAW_APK" "$APK_OUT"
           echo "APK_PATH=$APK_OUT" >> "$GITHUB_OUTPUT"
 
-          # Siapkan notes cuma kalau mau release & tipe build-nya release
           if [ "$PUBLISH_RELEASE" == "true" ] && [ "$BUILD_TYPE" == "release" ]; then
             COMMIT_MSG="$(git log -1 --pretty=%B)"
             {
@@ -155,7 +168,6 @@ jobs:
           path: ${{ steps.prep.outputs.APK_PATH }}
 
       - name: Publish to GitHub Releases
-        # Cuma jalan kalau dicentang publish, DAN build type-nya release
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true' && github.event.inputs.build_type == 'release'
         uses: softprops/action-gh-release@v2
         with:
